@@ -12,6 +12,25 @@ const formatoHoraLocal = (timezone) => new Intl.DateTimeFormat('en-US', {
     hour12: true
 }).format(new Date(Date.now() + timezone * 1000));
 
+// Reescribe la línea "Hora local" cada segundo sin tocar el prompt de pausa().
+// Desde la línea del prompt, "Hora local" está 4 líneas más arriba:
+// "Como esta el clima", las 2 líneas en blanco de pausa() y el propio prompt.
+const LINEAS_SOBRE_PROMPT = 4;
+
+const iniciarReloj = (timezone) => {
+    if (!process.stdout.isTTY) return null;
+
+    return setInterval(() => {
+        process.stdout.write(
+            '\x1b7' +                              // guardar posición del cursor
+            `\x1b[${LINEAS_SOBRE_PROMPT}A` +       // subir a la línea de la hora
+            '\r\x1b[2K' +                          // borrar esa línea
+            `Hora local: ${formatoHoraLocal(timezone)}` +
+            '\x1b8'                                // volver al prompt
+        );
+    }, 1000);
+};
+
 const main = async() => {
     let opt;
 
@@ -54,7 +73,11 @@ const main = async() => {
                 console.log('Hora local:', formatoHoraLocal(clima.timezone));
                 console.log('Como esta el clima:', clima.desc.blue    );
 
-                break;
+                // Actualiza la "Hora local" cada segundo mientras se espera el Enter
+                const reloj = iniciarReloj(clima.timezone);
+                await pausa();
+                clearInterval(reloj);
+                continue;
 
                 case 2:
 
