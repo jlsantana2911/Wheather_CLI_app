@@ -1,0 +1,5 @@
+MAPBOX_KEY= "your_mapbox_api_key_here"
+OPENWEATHER_KEY= "your_openweather_api_key_here"
+
+
+https://api.openweathermap.org/data/4.0/onecall/current?lat=52.2297&lon=21.0122&units=metric&lang=es&appid={API key}
