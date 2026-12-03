@@ -1,44 +1,44 @@
 const inquirer = require('inquirer');
 require('colors');
 
-// Índice del flujo de ejecución:
-// 1. inquirerMenu() muestra el menú principal.
-// 2. Según la opción, se llama a leerInput(), listarlugares(),
-//    confirmar() o mostrarListadoChecklist().
-// 3. pausa() espera que el usuario presione Enter.
-// 4. El menú vuelve a mostrarse hasta que se elige salir.
+// Execution flow:
+// 1. inquirerMenu() shows the main menu.
+// 2. Depending on the option, readInput(), listPlaces(),
+//    confirm() or showChecklist() is called.
+// 3. pause() waits for the user to press Enter.
+// 4. The menu is shown again until the user chooses to exit.
 
 //===============================================
-// Muestra el menú principal y devuelve la opción elegida.
+// Shows the main menu and returns the chosen option.
 const inquirerMenu = async() => {
     console.clear();
     console.log('=========================='.green);
-    console.log('  Seleccione una opción'.white );
+    console.log('  Select an option'.white );
     console.log('==========================\n'.green);
-    const { opcion } = await inquirer.prompt(preguntas);
-    return opcion;
+    const { option } = await inquirer.prompt(questions);
+    return option;
 }
 
 //===============================================
-// Define las opciones disponibles en el menú principal.
-const preguntas = [
+// Defines the options available in the main menu.
+const questions = [
     {
         type: 'list',
-        name: 'opcion',
-        message: '¿Qué desea hacer?',
+        name: 'option',
+        message: 'What would you like to do?',
         choices: [
             {
                 value: 1 ,
-                name: `${ '1.'.green } Buscar ciudad`
+                name: `${ '1.'.green } Search city`
             },
             {
                 value: 2,
-                name: `${ '2.'.green } Historial`
+                name: `${ '2.'.green } History`
             },
 
             {
                 value: '0',
-                name: `${ '0.'.green } Salir`
+                name: `${ '0.'.green } Exit`
             },
 
         ]
@@ -47,13 +47,13 @@ const preguntas = [
 
 
 //===============================================
-// Pausa la ejecución hasta que el usuario presione Enter.
-const pausa = async() => {
+// Pauses execution until the user presses Enter.
+const pause = async() => {
     const question = [
         {
             type: 'input',
             name: 'enter',
-            message: `Presione ${ 'enter'.green } para continuar`
+            message: `Press ${ 'enter'.green } to continue`
         }
     ];
 
@@ -63,8 +63,8 @@ const pausa = async() => {
 
 
 //===============================================
-// Solicita un texto al usuario y valida que no esté vacío.
-const leerInput = async( message ) => {
+// Asks the user for text and checks it isn't empty.
+const readInput = async( message ) => {
     const question = [
         {
             type: 'input',
@@ -72,7 +72,7 @@ const leerInput = async( message ) => {
             message,
             validate( value ) {
                 if( value.length === 0 ) {
-                    return 'Por favor ingrese un valor';
+                    return 'Please enter a value';
                 }
                 return true;
             }
@@ -83,40 +83,40 @@ const leerInput = async( message ) => {
 }
 
 //===============================================
-// Permite elegir un lugar de la lista o cancelar.
-const listarlugares = async( lugares = [] ) => {
+// Lets the user pick a place from the list or cancel.
+const listPlaces = async( places = [] ) => {
 
-    const choices = lugares.map( (lugar, i) => {
+    const choices = places.map( (place, i) => {
 
         const idx = `${i + 1}.`.green;
 
         return {
-            value: lugar.id,
-            name:  `${ idx } ${ lugar.nombre }`
+            value: place.id,
+            name:  `${ idx } ${ place.name }`
         }
     });
 
     choices.unshift({
         value: '0',
-        name: '0.'.green + ' Cancelar'
+        name: '0.'.green + ' Cancel'
     });
 
-    const preguntas = [
+    const questions = [
         {
             type: 'list',
             name: 'id',
-            message: 'Seleccione lugar:',
+            message: 'Select a place:',
             choices
         }
     ]
 
-    const { id } = await inquirer.prompt(preguntas);
+    const { id } = await inquirer.prompt(questions);
     return id;
 }
 
 //===============================================
-// Solicita confirmación al usuario y devuelve su respuesta.
-const confirmar = async(message) => {
+// Asks the user for confirmation and returns the answer.
+const confirm = async(message) => {
 
     const question = [
         {
@@ -131,30 +131,30 @@ const confirmar = async(message) => {
 }
 
 //===============================================
-// Muestra tareas como casillas y devuelve las seleccionadas.
-const mostrarListadoChecklist = async( tareas = [] ) => {
+// Shows tasks as checkboxes and returns the selected ones.
+const showChecklist = async( tasks = [] ) => {
 
-    const choices = tareas.map( (tarea, i) => {
+    const choices = tasks.map( (task, i) => {
 
         const idx = `${i + 1}.`.green;
 
         return {
-            value: tarea.id,
-            name:  `${ idx } ${ tarea.desc }`,
-            checked: ( tarea.completadoEn ) ? true : false
+            value: task.id,
+            name:  `${ idx } ${ task.desc }`,
+            checked: ( task.completedAt ) ? true : false
         }
     });
 
-    const pregunta = [
+    const question = [
         {
             type: 'checkbox',
             name: 'ids',
-            message: 'Selecciones',
+            message: 'Select',
             choices
         }
     ]
 
-    const { ids } = await inquirer.prompt(pregunta);
+    const { ids } = await inquirer.prompt(question);
     return ids;
 }
 
@@ -162,9 +162,9 @@ const mostrarListadoChecklist = async( tareas = [] ) => {
 
 module.exports = {
     inquirerMenu,
-    pausa,
-    leerInput,
-    listarlugares,
-    confirmar,
-    mostrarListadoChecklist
+    pause,
+    readInput,
+    listPlaces,
+    confirm,
+    showChecklist
 }

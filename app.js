@@ -1,10 +1,10 @@
-const {leerInput, inquirerMenu, pausa , listarlugares} = require('./helpers/inquirer');
+const { readInput, inquirerMenu, pause, listPlaces } = require('./helpers/inquirer');
 require('colors');
-const Busqueda = require('./models/busquedas');
+const Searches = require('./models/searches');
 
-const busquedas = new Busqueda();
+const searches = new Searches();
 
-const formatoHoraLocal = (timezone) => new Intl.DateTimeFormat('en-US', {
+const formatLocalTime = (timezone) => new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     hour: 'numeric',
     minute: '2-digit',
@@ -12,21 +12,21 @@ const formatoHoraLocal = (timezone) => new Intl.DateTimeFormat('en-US', {
     hour12: true
 }).format(new Date(Date.now() + timezone * 1000));
 
-// Reescribe la línea "Hora local" cada segundo sin tocar el prompt de pausa().
-// Desde la línea del prompt, "Hora local" está 4 líneas más arriba:
-// "Como esta el clima", las 2 líneas en blanco de pausa() y el propio prompt.
-const LINEAS_SOBRE_PROMPT = 4;
+// Rewrites the "Local time" line every second without touching pause()'s prompt.
+// From the prompt line, "Local time" is 4 lines up:
+// "Weather", pause()'s 2 blank lines, and the prompt itself.
+const LINES_ABOVE_PROMPT = 4;
 
-const iniciarReloj = (timezone) => {
+const startClock = (timezone) => {
     if (!process.stdout.isTTY) return null;
 
     return setInterval(() => {
         process.stdout.write(
-            '\x1b7' +                              // guardar posición del cursor
-            `\x1b[${LINEAS_SOBRE_PROMPT}A` +       // subir a la línea de la hora
-            '\r\x1b[2K' +                          // borrar esa línea
-            `Hora local: ${formatoHoraLocal(timezone)}` +
-            '\x1b8'                                // volver al prompt
+            '\x1b7' +                              // save cursor position
+            `\x1b[${LINES_ABOVE_PROMPT}A` +        // move up to the time line
+            '\r\x1b[2K' +                          // clear that line
+            `Local time: ${formatLocalTime(timezone)}` +
+            '\x1b8'                                // back to the prompt
         );
     }, 1000);
 };
@@ -40,56 +40,56 @@ const main = async() => {
 
         switch (opt) {
             case 1:
-                //mostrar mensaje
-                const termino = await leerInput('Ciudad: ');
+                // Ask for the city
+                const term = await readInput('City: ');
 
-                
 
-                // Buscar los lugares
-                const lugares = await busquedas.ciudad(termino);
-                const idLugar = await listarlugares(lugares);
-                if (idLugar === '0') continue;
 
-                // seleccionar el lugar
-                const lugarSel = lugares.find(l => l.id === idLugar);
+                // Search for matching places
+                const places = await searches.city(term);
+                const placeId = await listPlaces(places);
+                if (placeId === '0') continue;
 
-                //grabar en DB (el lugar elegido, no lo que se escribió)
-                busquedas.agregarHistorial(lugarSel.nombre);
-                //console.log(lugarSel);
-                console.log('\nInformacion de la ciudad'.green);
+                // Pick the selected place
+                const selectedPlace = places.find(p => p.id === placeId);
+
+                // Save to the DB (the chosen place, not what was typed)
+                searches.addToHistory(selectedPlace.name);
+                //console.log(selectedPlace);
+                console.log('\nCity information'.green);
                 console.log('---------------------------------'.green);
-                console.log('Ciudad:', lugarSel.nombre);
-                console.log('Lat:', lugarSel.lat);
-                console.log('Lng:', lugarSel.lng);
+                console.log('City:', selectedPlace.name);
+                console.log('Lat:', selectedPlace.lat);
+                console.log('Lng:', selectedPlace.lng);
 
-                // clima buscar clima  using the selected place's latitude and longitude
-                // with the OpenWeather API and class busquedas
-                const clima = await busquedas.climaLugar(lugarSel.lat, lugarSel.lng);
-                let Fh = ((clima.temp * 9) / 5 + 32).toFixed(2);
-                // mostrar resultados
-                console.log(`Temperatura ${clima.temp}`,'(°C):' .blue, `(${Fh}°F)`.green)
-                console.log('Minima:', clima.min);
-                console.log('Maxima:', clima.max);
-                console.log('Hora local:', formatoHoraLocal(clima.timezone));
-                console.log('Como esta el clima:', clima.desc.blue    );
+                // Get the weather using the selected place's latitude and longitude
+                // with the OpenWeather API and the Searches class
+                const weather = await searches.placeWeather(selectedPlace.lat, selectedPlace.lng);
+                let fahrenheit = ((weather.temp * 9) / 5 + 32).toFixed(2);
+                // Show the results
+                console.log(`Temperature ${weather.temp}`,'(°C):' .blue, `(${fahrenheit}°F)`.green)
+                console.log('Min:', weather.min);
+                console.log('Max:', weather.max);
+                console.log('Local time:', formatLocalTime(weather.timezone));
+                console.log('Weather:', weather.desc.blue    );
 
-                // Actualiza la "Hora local" cada segundo mientras se espera el Enter
-                const reloj = iniciarReloj(clima.timezone);
-                await pausa();
-                clearInterval(reloj);
+                // Update "Local time" every second while waiting for Enter
+                const clock = startClock(weather.timezone);
+                await pause();
+                clearInterval(clock);
                 continue;
 
                 case 2:
 
-                busquedas.historial.forEach((lugar, i) => {
+                searches.history.forEach((place, i) => {
                     const idx = `${i + 1}.`.green;
-                    console.log(`${idx} ${lugar.charAt(0).toUpperCase() + lugar.slice(1)}`);
+                    console.log(`${idx} ${place.charAt(0).toUpperCase() + place.slice(1)}`);
                 });
             break;
 
         }
 
-        await pausa();
+        await pause();
 
         }while ( opt !== '0' );
 

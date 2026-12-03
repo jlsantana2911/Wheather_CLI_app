@@ -5,40 +5,40 @@ const fs = require('fs');
 
 const axios = require('axios');
 
-class Busquedas {
-        historial = [];
+class Searches {
+        history = [];
         dbPath = './db/database.json';
 
         constructor() {
 
 
-            this.leerDB();
+            this.readDB();
 
         }
         //===============================================
-        get parametrosMapbox() {
+        get mapboxParams() {
             return {
                 'access_token': process.env.MAPBOX_KEY,
                 'limit': 5,
-                'language': 'es'
+                'language': 'en'
             }
         }
         //===============================================
-        async ciudad(lugar = '') {
+        async city(place = '') {
 
             try {
                 const instance = axios.create({
-                    baseURL: `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(lugar)}.json`,
-                    params: this.parametrosMapbox
+                    baseURL: `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(place)}.json`,
+                    params: this.mapboxParams
                 });
 
                 const resp = await instance.get();
 
-                return resp.data.features.map(lugar => ({
-                    id: lugar.id,
-                    nombre: lugar.place_name,
-                    lng: lugar.center[0],
-                    lat: lugar.center[1],
+                return resp.data.features.map(place => ({
+                    id: place.id,
+                    name: place.place_name,
+                    lng: place.center[0],
+                    lat: place.center[1],
                 }));
 
             } catch (error) {
@@ -47,28 +47,28 @@ class Busquedas {
 
         }
         //===============================================
-        get OpenWeatherParams() {
+        get openWeatherParams() {
             return {
                 'appid': process.env.OPENWEATHER_KEY,
                 'units': 'metric',
-                'lang': 'es'
+                'lang': 'en'
 
             }
         }
         //===============================================
-        async climaLugar(lat, lon) {
+        async placeWeather(lat, lon) {
             try {
                 const instance = axios.create({
                     baseURL: 'https://api.openweathermap.org/data/2.5/weather',
                     params: {
-                        ...this.OpenWeatherParams,
+                        ...this.openWeatherParams,
                         lat,
                         lon
                     }
                 });
 
                 const resp = await instance.get();
-                //console.log('Respuesta de OpenWeather:', resp.data);
+                //console.log('OpenWeather response:', resp.data);
                 const { weather, main, timezone } = resp.data;
                 return {
                     desc: weather[0].description,
@@ -80,7 +80,7 @@ class Busquedas {
 
             } catch (error) {
                 console.error(
-                    'Error al consultar OpenWeather:',
+                    'Error querying OpenWeather:',
                     error.response?.data ?? error.message
                 );
                 throw error;
@@ -88,33 +88,32 @@ class Busquedas {
 
         }
 
-        //historial
-        agregarHistorial(lugar = '') {
-            if (!this.historial.includes(lugar.toLocaleLowerCase())) {
+        // History
+        addToHistory(place = '') {
+            if (!this.history.includes(place.toLocaleLowerCase())) {
 
-                this.historial = this.historial.splice(0, 9);
-                this.historial.unshift(lugar.toLocaleLowerCase());
+                this.history = this.history.splice(0, 9);
+                this.history.unshift(place.toLocaleLowerCase());
 
-                //grabar en DB
+                // Save to the DB
             }
-            this.guardarDB();
+            this.saveDB();
         }
-        guardarDB() {
+        saveDB() {
             const payload = {
-                historial: this.historial
+                history: this.history
             };
             fs.writeFileSync(this.dbPath, JSON.stringify(payload));
         }
-        leerDB() {
+        readDB() {
             if (!fs.existsSync(this.dbPath)) return;
 
             const info = fs.readFileSync(this.dbPath, { encoding: 'utf-8' });
             const data = JSON.parse(info);
 
-            this.historial = data.historial;
+            this.history = data.history ?? [];
         }
     }
 
 
-module.exports = Busquedas;
-
+module.exports = Searches;
